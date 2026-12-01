@@ -299,7 +299,9 @@ async function main() {
       manual: !scheduled,
       targetDate,
       retryFailed,
-      showMessage: values['show-message'] || Boolean(values.json)
+      showMessage: values['show-message'] || Boolean(values.json),
+      // Avisos já saem sanitizados de run.js (sem IDs de grupo nem segredos).
+      logger: { info: () => {}, warn: (message) => console.log(`Aviso: ${message}`) }
     });
     printSanitizedReport(report, { json: Boolean(values.json) });
     if (dryRun && report.messagePreview && !values.json) {
