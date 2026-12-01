@@ -5,6 +5,7 @@ import makeWASocket, {
   Browsers,
   DisconnectReason,
   fetchLatestBaileysVersion,
+  fetchLatestWaWebVersion,
   useMultiFileAuthState,
   WAMessageStatus
 } from '@whiskeysockets/baileys';
@@ -73,13 +74,25 @@ export async function createWhatsAppGateway({
 
   async function openOnce() {
     const { state, saveCreds } = await useMultiFileAuthState(authDir);
+    // O WhatsApp recusa versões antigas com o status 405. A versão publicada
+    // no repositório do Baileys pode ficar para trás, então primeiro lemos a
+    // versão em uso no próprio WhatsApp Web e só depois recorremos ao Baileys.
     let version;
     try {
-      const latest = await fetchLatestBaileysVersion();
-      version = latest?.version;
+      const web = await fetchLatestWaWebVersion();
+      if (web?.isLatest) version = web.version;
     } catch {
       version = undefined;
     }
+    if (!version) {
+      try {
+        const latest = await fetchLatestBaileysVersion();
+        version = latest?.version;
+      } catch {
+        version = undefined;
+      }
+    }
+    if (version) console.log(`Versão do WhatsApp Web usada: ${version.join('.')}`);
     const socket = makeWASocket({
       auth: state,
       ...(version ? { version } : {}),
